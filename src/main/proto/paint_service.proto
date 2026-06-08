@@ -1,0 +1,222 @@
+syntax = "proto3";
+
+option java_package = "generated.paint";
+option java_multiple_files = true;
+option java_outer_classname = "PaintProto";
+
+// ─── TEK SERVİS ─────────────────────────────────────────────────────────────
+
+service PaintService {
+
+  // AUTH (Unary)
+  rpc Register(RegisterRequest) returns (RegisterResponse);
+  rpc Login(LoginRequest)       returns (LoginResponse);
+  rpc Logout(Empty)             returns (Empty);
+  rpc Ping(Empty)               returns (Empty);
+
+  // DOSYA YÖNETİMİ (Unary)
+  rpc ListFiles(Empty)              returns (ListFilesResponse);
+  rpc CreateFile(CreateFileRequest) returns (CreateFileResponse);
+  rpc DeleteFile(DeleteFileRequest) returns (Empty);
+  rpc GrantAccess(AccessRequest)    returns (Empty);
+  rpc RevokeAccess(AccessRequest)   returns (Empty);
+  rpc UploadFile(UploadFileRequest) returns (UploadFileResponse);
+  rpc OpenFile(OpenFileRequest)     returns (OpenFileResponse);
+  rpc CloseFile(CloseFileRequest)   returns (Empty);
+
+  // TUVAL (Unary)
+  rpc SyncCanvas(SyncCanvasRequest)   returns (SyncCanvasResponse);
+  rpc SendDelta(DeltaRequest)         returns (DeltaAck);
+  rpc CatchupDeltas(CatchupRequest)   returns (CatchupResponse);
+
+  // CANLI YAYIN — sunucu akışı (server-streaming)
+  rpc SubscribeToFile(SubscribeRequest) returns (stream CanvasEvent);
+
+  // İMLEÇ (Unary, fire-and-forget)
+  rpc UpdateCursor(CursorRequest) returns (Empty);
+}
+
+// ─── YARDIMCI ────────────────────────────────────────────────────────────────
+
+message Empty {}
+
+// ─── AUTH ────────────────────────────────────────────────────────────────────
+
+message RegisterRequest {
+  string username      = 1;
+  string password_hash = 2;
+  string display_name  = 3;
+}
+
+message RegisterResponse {
+  bool   success = 1;
+  string message = 2;
+}
+
+message LoginRequest {
+  string username      = 1;
+  string password_hash = 2;
+}
+
+message LoginResponse {
+  bool   success      = 1;
+  string session_id   = 2;
+  string display_name = 3;
+  string message      = 4;
+}
+
+// ─── DOSYA ───────────────────────────────────────────────────────────────────
+
+message FileInfo {
+  string file_id       = 1;
+  string file_name     = 2;
+  string owner         = 3;
+  int32  width         = 4;
+  int32  height        = 5;
+  string shared_with   = 6;
+}
+
+message ListFilesResponse {
+  repeated FileInfo files = 1;
+}
+
+message CreateFileRequest {
+  string file_name = 1;
+  int32  width     = 2;
+  int32  height    = 3;
+}
+
+message CreateFileResponse {
+  bool   success = 1;
+  string file_id = 2;
+  string message = 3;
+}
+
+message DeleteFileRequest {
+  string file_id = 1;
+}
+
+message AccessRequest {
+  string file_id      = 1;
+  string target_user  = 2;
+}
+
+message UploadFileRequest {
+  string file_name  = 1;
+  bytes  image_data = 2;
+  string mime_type  = 3;
+}
+
+message UploadFileResponse {
+  bool   success = 1;
+  string file_id = 2;
+  string message = 3;
+}
+
+message OpenFileRequest {
+  string file_id = 1;
+}
+
+message OpenFileResponse {
+  bool   success      = 1;
+  string message      = 2;
+  bytes  canvas_data  = 3;
+  int32  width        = 4;
+  int32  height       = 5;
+  int32  last_seq     = 6;
+  string active_users = 7;
+}
+
+message CloseFileRequest {
+  string file_id = 1;
+}
+
+// ─── TUVAL ───────────────────────────────────────────────────────────────────
+
+message SyncCanvasRequest {
+  string file_id = 1;
+}
+
+message SyncCanvasResponse {
+  bytes  canvas_data = 1;
+  int32  width       = 2;
+  int32  height      = 3;
+  int32  seq_num     = 4;
+}
+
+message DeltaRequest {
+  string file_id    = 1;
+  string operation  = 2;
+  string params     = 3;
+  int32  client_seq = 4;
+}
+
+message DeltaAck {
+  bool   success    = 1;
+  int32  server_seq = 2;
+  string message    = 3;
+}
+
+message CatchupRequest {
+  string file_id   = 1;
+  int32  from_seq  = 2;
+}
+
+message DeltaEntry {
+  int32  seq_num   = 1;
+  string username  = 2;
+  string operation = 3;
+  string params    = 4;
+}
+
+message CatchupResponse {
+  repeated DeltaEntry deltas = 1;
+}
+
+// ─── CANLI YAYIN ─────────────────────────────────────────────────────────────
+
+message SubscribeRequest {
+  string file_id = 1;
+}
+
+message CanvasEvent {
+  oneof event {
+    DeltaBroadcast  delta    = 1;
+    CursorBroadcast cursor   = 2;
+    UserPresence    presence = 3;
+    ForceClose      close    = 4;
+  }
+}
+
+message DeltaBroadcast {
+  string username  = 1;
+  string operation = 2;
+  string params    = 3;
+  int32  seq_num   = 4;
+}
+
+message CursorBroadcast {
+  string username = 1;
+  int32  x        = 2;
+  int32  y        = 3;
+  bool   visible  = 4;
+}
+
+message UserPresence {
+  string username     = 1;
+  bool   joined       = 2;
+  string display_name = 3;
+}
+
+message ForceClose {
+  string reason = 1;
+}
+
+// ─── İMLEÇ ───────────────────────────────────────────────────────────────────
+
+message CursorRequest {
+  string file_id  = 1;
+  int32  x        = 2;
+  int32  y        = 3;
+  bool   visible  = 4;
+}

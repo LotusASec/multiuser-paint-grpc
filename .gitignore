@@ -1,0 +1,25 @@
+# Maven derleme çıktıları
+target/
+
+# Çalışma zamanı verisi (kullanıcılar, canvas dosyaları)
+data/
+
+# IDE dosyaları
+.idea/
+*.iml
+.eclipse/
+.classpath
+.project
+.settings/
+
+# VS Code Java extension
+.vscode/
+bin/
+
+# OS dosyaları
+.DS_Store
+Thumbs.db
+
+# Geçici dosyalar
+*.tmp
+*.log
